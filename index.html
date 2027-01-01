@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<link rel="icon" href="ridge.svg" type="image/svg+xml">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>方寸山河 · TerraSlice | 山海骑行与徒步</title>
+<meta name="theme-color" content="#12363b">
+<meta name="description" content="从中洲湾骑到深圳湾，或沿香港龙脊徒步。在线探索 8 条山海路书，导入 GPX，暂停拍照。">
+<meta property="og:title" content="方寸山河 · TerraSlice">
+<meta property="og:description" content="一条 GPX，一趟可以出发的山海之旅。">
+<meta property="og:image" content="https://wukaiyi.github.io/terraslice-play/cover.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="modulepreload" href="trips.js">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="terraslice.js">
+<link rel="preload" href="terraslice_bg.wasm" as="fetch" type="application/wasm" crossorigin>
+</head>
+<body>
+<canvas id="scene" aria-label="山海骑行"></canvas>
+<div id="shade"></div>
+<header>
+  <div class="brand"><span class="mark">⛰</span><span>方寸山河<small>TerraSlice</small></span></div>
+  <div id="track"><b id="title"></b><small id="source"></small></div>
+  <div class="tools">
+    <button id="hot" aria-haspopup="dialog" aria-controls="books"><span>热门</span>路书</button>
+    <button id="explore" title="地图选景  I"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V6l6-2 6 2 6-2v13l-6 2-6-2zM9 4v13M15 6v13"/></svg>点景</button>
+    <button id="import" title="拖入或选择 GPX 文件">导入 GPX</button>
+    <button id="settings" title="K">装备</button>
+    <button id="album" title="J">图鉴</button>
+    <button id="help">操作</button>
+  </div>
+</header>
+<input id="file" type="file" accept=".gpx,application/gpx+xml" hidden>
+<div id="hud">
+  <div class="numbers"><b id="speed">0</b> km/h</div>
+  <div><span id="elev"></span> m &nbsp; <span id="grade"></span>%</div>
+  <small id="distance"></small>
+</div>
+<div id="notice" hidden><b id="station"></b><p id="desc"></p><div class="row"><button id="stamp" title="F">打卡</button><button id="visit" title="Q">停靠</button></div></div>
+<canvas id="leaders" aria-hidden="true" hidden></canvas>
+<div id="pins" hidden></div>
+<div id="anchor" hidden></div>
+<section id="chart" hidden>
+  <div class="row"><button id="routes">驿站</button><span id="cursor"></span><span class="key"><i></i>0–3.5% <i></i>3.5–6.5% <i></i>6.5–10% <i></i>10% 以上</span><button id="return">返回地面</button></div>
+  <canvas role="slider" aria-valuemin="0" aria-valuetext="0 km" id="profile" aria-label="拖动海拔曲线选择里程" tabindex="0"></canvas>
+</section>
+<div id="place-snap" hidden aria-hidden="true">
+ <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+  <polyline id="snap-border" fill="none" stroke="#143944" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline id="snap-stroke" fill="none" stroke="#adffda" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle id="snap-dot" cx="0" cy="0" r="5.5" stroke="#133d47" stroke-width="3" fill="#fff6d9"/>
+ </svg>
+</div>
+<div id="place-pins" hidden></div>
+<aside id="places" hidden aria-label="地图点景">
+ <div class="place-title">
+   <div><small id="place-kicker">从地图到街景</small><strong id="place-name">点一下，去那里</strong></div>
+   <button id="fold-place" aria-label="收起参数" title="收起参数" aria-expanded="true">⌃</button>
+ </div>
+ <div class="place-edit">
+   <div id="kinds" role="group" aria-label="场景类型">
+    <button data-place="auto">智能</button>
+    <button data-place="street">车行道</button>
+    <button data-place="cycle">自行车道</button>
+    <button data-place="path">步道</button>
+   </div>
+   <div id="place-resolve">
+    <div id="place-readout"></div>
+    <div class="tune">
+     <div><span>路宽</span><button data-place="narrow" aria-label="减小路宽">−</button><output id="place-span"></output><button data-place="wider" aria-label="增大路宽">+</button></div>
+     <div><span>绿量</span><button data-place="less" aria-label="减少绿量">−</button><output id="place-green"></output><button data-place="more" aria-label="增添绿量">+</button></div>
+    </div>
+    <div class="row scene-actions"><button id="visit-site" data-place="visit" hidden>从这里出发</button><button data-place="again">换一版</button><button data-place="original">还原</button><button data-place="map">另选地点</button></div>
+    <div class="place-details"><span id="place-raw"></span><br><span id="place-origin-note"></span><br><span id="place-lat"></span> <a id="place-data" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></div>
+   </div>
+   <div id="place-callout" role="status"></div>
+ </div>
+ <div id="place-search" hidden>
+   <button id="find-way" title="搜索路名或地标  /" aria-label="搜索路名或地标" aria-controls="lookup-panel" aria-expanded="false">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15.2 15.2 5.6 5.6"/></svg>
+   </button>
+   <div id="lookup-panel" hidden>
+     <div class="row"><input id="find-input" aria-label="输入路名、地标或类别" maxlength="38" placeholder="搜深南大道、公园、观景台…" autocomplete="off" spellcheck="false" type="search"><button id="find-close" aria-label="结束搜索">×</button></div>
+     <div id="lookup-hits" aria-live="polite"></div>
+   </div>
+ </div>
+ <div class="place-back"><a id="place-copy" href="#" hidden title="复制地点、路面类型、路宽、绿量和光照">复制场景链接</a><button data-place="home">回原路书</button></div>
+</aside>
+<div id="place-nav" hidden>
+  <div class="row"><button id="place-minus" aria-label="缩小选景地图">−</button><button data-place="reset" title="居中" id="place-scale">全景</button><button id="place-plus" aria-label="放大选景地图">+</button></div>
+  <div><b id="place-hover">拖动地图 · 点选任意位置</b><small><span id="place-legend">原路不足的部分按地形延伸</span>　<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap 贡献者</a></small></div>
+  <button id="site-layer" data-place="sites" aria-pressed="false" title="切换真实地标和道路标签" hidden>地标</button>
+  <button id="normal-map" title="返回沙盘路书  M">沙盘路书</button>
+</div>
+<div id="lens" class="row" hidden><span id="lens-label">拖动环绕</span><button id="far" aria-label="拉远">−</button><span id="range"></span><button id="mountain" title="L">群山</button><button id="near" aria-label="拉近">+</button></div>
+<div id="thirds" aria-hidden="true" hidden></div>
+<div id="af" aria-hidden="true" hidden></div>
+<button id="last-shot" hidden title="查看本次留影  J"><img alt=""><span></span></button>
+<aside id="compose" hidden>
+ <div class="row lens-title"><strong>暂停取景</strong><button id="film-time">时段</button><button id="shutter" title="P">拍下<span> P</span></button><button id="film-exit" title="Esc">退出<span> Esc</span></button><button id="fold-camera" aria-expanded="true" title="收起取景面板，保留快门">收起</button></div>
+ <div class="row camera-tools"><button id="guide" title="Z" aria-pressed="false">九宫格</button><button id="pan" title="D" aria-pressed="false">平移取景</button><button id="recenter" title="回到按下拍照时的机位和视角  0">原机位</button><button id="with-route" title="U" aria-pressed="false" hidden>路线</button></div>
+ <label>日照<input id="lens-sun" type="range" min=".23" max="1" step=".001" value=".38" aria-label="时段，从日出到夜晚"><output id="show-sun">清晨</output></label>
+ <label>视角<input id="lens-fov" type="range" min="22" max="82" step="1" value="44"><output id="show-fov">44°</output></label>
+ <label>曝光<input id="lens-ev" type="range" min="-2" max="2" step=".05" value="0"><output id="show-ev">0 EV</output></label>
+ <label>虚化<input id="lens-focus" type="range" min="0" max="2.6" step=".05" value="1"><output id="show-focus">1</output></label>
+</aside>
+<div id="controls">
+  <button id="stop" title="空格">暂停</button>
+  <button id="auto" title="A">自动巡航</button>
+  <button id="rate" title="X">1×</button>
+  <button id="mode" title="W">徒步</button>
+  <button id="jog" title="S" aria-pressed="false" hidden>跑步</button>
+  <button id="camera" title="C">跟随</button>
+  <button id="light" title="T">清晨</button>
+  <button id="sound" title="V">声音</button>
+  <button id="orbit" title="O">环绕</button>
+  <button id="photo" title="P">拍照</button>
+  <button id="flight" title="U">鸟瞰</button>
+  <button id="map" title="M">沙盘路书</button>
+</div>
+<div id="ride"><button id="brake">刹车</button><button id="go">冲刺</button></div>
+<aside id="gear" hidden>
+<div class="row"><b>骑手与装备</b><button id="done" title="K">完成</button></div>
+<div class="wardrobe">
+<div class="row"><label>骑手 <select id="gender"><option value="0">男</option><option value="1">女</option></select></label><button id="gear-mode">切换徒步</button></div>
+<label>身高 <output id="heightval"></output><input id="height" type="range" min="155" max="195" value="176"></label>
+<label>体型 <output id="bodyval"></output><input id="body" type="range" min="80" max="124" value="100"></label>
+<label>腿部肌肉 <output id="legsval"></output><input id="legs" type="range" min="80" max="130" value="100"></label>
+<div class="outfits">
+<select id="top" aria-label="上装款式"><option>骑行服</option><option>防风马甲</option><option>冲锋衣</option></select>
+<select id="finish" aria-label="车架材质"><option>变色碳纤维</option><option>拉丝钛</option><option>复古钢</option></select>
+</div>
+<div class="palette">
+<label>上衣 <input id="jersey" type="color" value="#ff5733"></label>
+<label>条纹 <input id="accent" type="color" value="#ffeee1"></label>
+<label>短裤 <input id="bib" type="color" value="#1c2435"></label>
+<label>头盔 <input id="helmet" type="color" value="#fff7e8"></label>
+<label>风镜 <input id="glasses" type="color" value="#155776"></label>
+<label>手套 <input id="glove" type="color" value="#343d48"></label>
+<label>鞋履 <input id="shoe" type="color" value="#f4f0e7"></label>
+<label>车架 <input id="bike" type="color" value="#183b4b"></label>
+<label>背包 <input id="pack" type="checkbox"></label>
+</div>
+<label>沿途骑友、行人和车辆 <input id="company" type="checkbox" checked></label>
+<label>登山杖 · 跑步时缩短携带 <input id="poles" type="checkbox"></label>
+<label>后座搭载橘猫店长 <input id="cat" type="checkbox"></label>
+<label>镜距 <output id="lensval"></output><input id="lens-slider" type="range" min="1.25" max="12" step=".05" value="3.2"></label>
+<small>拖动画面环绕，滚轮或双指缩放</small>
+</div>
+</aside>
+<dialog id="books" aria-labelledby="book-title">
+ <div class="book-head">
+  <h1 id="book-title">热门路书</h1>
+  <button id="share-point">分享当前位置</button>
+  <button id="open-gpx">导入 GPX</button>
+  <button aria-label="关闭路书" id="book-close" autofocus>×</button>
+ </div>
+ <div id="shelf"></div>
+ <footer>
+  <span id="book-status" role="status"></span>
+  <input id="book-url" type="text" aria-label="可复制的试玩链接" readonly hidden>
+  <small>游玩路线经整理，场景按地图与地形生成，不作户外导航。 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap 贡献者</a> · <a href="SOURCES.md" target="_blank" rel="noopener noreferrer">高程与数据来源</a></small>
+ </footer>
+</dialog>
+<dialog id="panel"><div class="row"><b id="heading"></b><button id="close">关闭</button></div>
+<div id="instructions" hidden>
+<p>按 U 进入路线鸟瞰，拖动旋转、滚轮缩放，点路线落地。C 在跟随、第一人称、侧拍和路线鸟瞰之间切换。</p>
+<p>按 O 自由环绕，滚轮或双指缩放，按 L 在近景和群山全景之间切换。</p>
+<p>按 P 定格当前机位。可调日照、视角、曝光和虚化。点画面对焦，Z 开关九宫格。直接拖动环绕，先按 D 再拖动可平移构图。按 0 回到拍照时的机位并恢复自动对焦。鸟瞰取景按 U 显示或隐藏彩色路线。再按 P 收录无界面照片，Esc 退出。</p>
+<p>按 M 拉升到沙盘，点彩色路线、驿站或海拔曲线直达。也可以直接拖入 GPX。</p>
+<p>按 I 打开「点景」。先选车行道、自行车道、步道或智能识别，再点地图。进入街景后可以暂停，在同一个地点切换路型、路宽、绿量和配色。按 Esc 回到原路书。</p>
+<p>深圳及香港北部优先匹配附近的 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap 贡献者 © ODbL</a> 道路。几何、沿街设施和缺失的尺寸按参数生成。没有匹配的地方按地貌推演，不作通行指引。</p>
+<p>人物参考 MakeHuman Community · MPFB，动作来源 CMU Motion Capture Database 和 Ian Mason 等的 <a href="https://www.ianxmason.com/100style/" target="_blank" rel="noopener noreferrer">100STYLE</a>，按步态周期混合及重定向。<a href="SOURCES.md" target="_blank" rel="noopener">数据与许可</a></p>
+<p>左右方向键或横向拖动控制车道。按住 ↑ 冲刺，↓ 刹车。空格暂停，A 切换自动巡航，X 加速，C 换视角，W 切换徒步，S 持续跑步，按住 ↑ 临时加速，Y 登山杖，T 换天色。</p>
+<p>F 在驿站打卡，Q 停靠或离开，N 前往下一站，R 回起点。K 换装，B 切换沿途人车，V 开关声音。</p>
+<p>H 隐藏界面，J 打开本次游玩的图鉴，点照片下方的里程返回拍摄点。G 让猫店长上车，最后一百米请替它看好帽子。</p>
+<p>热门路书中可下载 GPX、复制路线链接，或分享当前里程与天色。导入的 GPX 在本地读取。外地路线会按所在区域向 AWS 请求公开高程瓦片，离线时用轨迹高程和程序地貌。个人文件不会生成公开链接。</p>
+<small>BRouter · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · ODbL<br>Elevation Tiles · Mapzen / AWS Open Data</small>
+</div>
+<div id="items"></div></dialog>
+<div id="toast" hidden></div>
+<div id="loading"><div><b>方寸山河</b><p>TerraSlice · 1:1 Living Roadbook</p><small id="status" role="status">正在打开路书</small><div id="boot-help" hidden><a href="?webgl=1">尝试兼容模式</a> <a href="./">重新打开</a></div></div></div>
+<noscript>需要开启 JavaScript 和 WebGL2 或 WebGPU 才能骑行。</noscript>
+<script type="module" src="app.js"></script>
+</body></html>
