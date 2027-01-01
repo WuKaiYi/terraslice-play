@@ -508,8 +508,8 @@ function bookLabel(ride){
   document.body.dataset.book=ride?.id??'local'
   document.title=(ride?ride.title:'我的路线')+' · 方寸山河'
 }
-function installed(payload,query){
-  const total=installBook(player,payload,query)
+function installed(payload,query,loaded=false){
+  const total=installBook(player,payload,query,loaded)
   ++fileSequence
   activeTerrain?.abort()
   activeTerrain=undefined
@@ -926,7 +926,7 @@ function drawChart(dist) {
 function hud() {
   const [at,length,v,h,g,map,view,rate,walk,paused,auto,near,stamp,sun,local,missing,tiles,filled,
     orbit,visiting,company,dressing,visible,distance,cat,compose,fov,ev,focus,cadence] = state
-  const free = map <= .25 && !dressing
+  const free = map <= .018 && !dressing
   placeHud(map>.97&&!dressing,free)
   const show = map > .9 && !dressing && !placing()
   document.body.classList.toggle('hide-ui',!visible)
@@ -993,14 +993,22 @@ function hud() {
     return
   }
   setText('speed',v.toFixed(1))
-  setText('grade',(g>0?'+':'')+g.toFixed(1))
+  setText('grade',Math.abs(g)<.05?'0.0':(g>0?'+':'')+g.toFixed(1))
   setText('elev',h.toFixed(0))
-  setText('distance',(at/1000).toFixed(2)+' / '+(length/1000).toFixed(2)+' km')
-  const source = local ? (regionLoaded?'深圳地形':'深圳起点地形') : tiles ? (currentBook?.pack?'香港高程':'地形估算') : activeTerrain ? '加载地形中' : '程序地貌'
+  const totalKm=Math.round(length)/1000
+  setText('distance',(at/1000).toFixed(2)+' / '+totalKm.toFixed(2)+' km')
+  const source = local ? (currentBook?.city==='香港'&&!exploring()?(regionLoaded?'香港地形':'基础地形'):(regionLoaded?'深圳地形':'深圳起点地形')) : tiles ? (currentBook?.pack?'香港高程':'地形估算') : activeTerrain ? '加载地形中' : '程序地貌'
   setText('source',exploring()?viewModes[state[50]]+'  ·  '+(state[52]>0?'地图线形 + 参数延伸':'地形推演') :source+' · '+stops.length+' 站'+(filled?' · 地形补齐 '+filled+' 处':'')+(missing?' · 插值 '+missing+' 处':''))
   setText('rate',rate+'×')
   setText('stop',paused?'继续':'暂停')
-  setText('mode',walk?'骑行':'徒步')
+  const upland=!exploring() && ['bride','falls','wukau','dragon'].includes(currentBook?.id)
+  const activity=walk?(state[38]?'跑步':upland?'山径徒步':'徒步'):upland?(currentBook.id==='bride'?'山路骑行':'山地骑行'):'骑行'
+  setText('activity',activity)
+  setText('brake',walk?'减速':'刹车')
+  setText('go',walk?'加速':'冲刺')
+  setText('mode',walk?'换骑行':'换徒步')
+  const modeTitle=(walk?'切换为骑行':'切换为徒步')+' · W'
+  if($('mode').title!==modeTitle)$('mode').title=modeTitle
   $('jog').hidden=!walk
   $('jog').classList.toggle('on',!!state[38])
   $('jog').setAttribute('aria-pressed',String(!!state[38]))
@@ -1016,11 +1024,67 @@ function hud() {
   if (near>=0) setText('stamp',stamp?'已打卡':stops[near].food?'补给打卡':'打卡')
   lastStation=near
 }
+function screenControl(){
+  const page=document.documentElement
+  const enter=page.requestFullscreen||page.webkitRequestFullscreen
+  const exit=document.exitFullscreen||document.webkitExitFullscreen
+  if(!enter||!exit||!(document.fullscreenEnabled||document.webkitFullscreenEnabled))return
+  const current=()=>document.fullscreenElement||document.webkitFullscreenElement
+  const refresh=()=>{
+    const active=!!current(),label=active?'退出全屏':'全屏游玩'
+    for(const b of [$('expand'),$('large-screen')]){
+      b.hidden=false
+      b.setAttribute('aria-label',label)
+      b.setAttribute('aria-pressed',String(active))
+      b.title=label
+      b.onclick=async()=>{
+        try{if(current())await exit.call(document);else await enter.call(page)}
+        catch{msg('浏览器未能切换全屏')}
+      }
+    }
+    $('large-screen').textContent=active?'退出全屏':'全屏'
+  }
+  document.addEventListener('fullscreenchange',refresh)
+  document.addEventListener('webkitfullscreenchange',refresh)
+  refresh()
+}
+async function engine() {
+  const packed=await window.terraModule
+  delete window.terraModule
+  if(packed?.ok&&packed.body){
+    try{
+      const stream=packed.body.pipeThrough(new DecompressionStream('gzip'))
+      const module=await WebAssembly.compileStreaming(new Response(stream,{headers:{'Content-Type':'application/wasm'}}))
+      return await init({module_or_path:module})
+    } catch(e){ console.info('使用兼容加载方式',e?.name) }
+  }
+  return init()
+}
+const timing={}
+const mark=name=>{timing[name]=Math.round(performance.now());performance.mark('terraslice-'+name)}
+let pendingShelf=null
 async function start() {
+  mark('start')
   const params=new URLSearchParams(location.search)
+  // The route shelf is plain HTML. It can be browsed while shaders compile.
+  const openBooks=bindBooks({
+    depart:ride=>{
+      if(state)return depart(ride)
+      return new Promise(resolve=>{pendingShelf={ride,resolve}})
+    },
+    release:()=>{if(player)release()},
+    cancel:()=>{stopBooking();if(pendingShelf){pendingShelf.resolve(false);pendingShelf=null}},
+    snapshot:()=>state&&currentBook&&!placing()&&!exploring()?{ride:currentBook,metres:state[0],sun:state[13]}:null
+  })
+  if(params.has('routes')){
+    $('open-gpx').disabled=true
+    openBooks()
+    mark('shelf')
+  }
   const preset=location.hash.startsWith('#pin-')?location.hash.slice(1):params.get('scene')
   const ride=byId(preset?'full':params.get('ride'))||byId('full')
-  const payload=prepareBook(ride,AbortSignal.timeout(40000),true).catch(()=>null)
+  let downloaded
+  const payload=prepareBook(ride,AbortSignal.timeout(40000),true).then(x=>downloaded=x).catch(()=>null)
   setText('status','准备出发 · '+(preset?'山海点景':ride.title))
   const retry=new URL(location.href)
   retry.searchParams.set('webgl','1')
@@ -1028,13 +1092,21 @@ async function start() {
   // On a direct link the first shot may be far from the start district.
   // Fetch its detail alongside the module. The default start remains small.
   const requestedPlace=preset==='explore'||preset?.startsWith('place-')||preset?.startsWith('way-')||preset?.startsWith('pin-')
-  const nearby = (preset||ride.id!=='full') && !ride.pack ? fetchRegion('default') : null
-  await init()
+  let regional
+  const nearby = (preset||ride.id!=='full') && !ride.pack ? fetchRegion('default').then(x=>regional=x) : null
+  await engine()
+  mark('module')
+  if(regional && Player.prime_region(regional)){
+    regionLoaded=true
+    document.body.dataset.region='ready'
+  }
+  screenControl()
   const region = nearby ?? (ride.pack ? null : fetchRegion('default'))
   setText('status','正在铺设道路 · '+(preset?'山海点景':ride.section))
   resize()
   let gl = !navigator.gpu || params.has('webgl')
-  try { player = await Player.start(scene,gl) }
+  const initial=downloaded?.data || new Uint8Array()
+  try { player = await Player.launch(scene,gl,initial) }
   catch (err) {
     if (gl) throw err
     console.warn('WebGPU',err)
@@ -1042,11 +1114,12 @@ async function start() {
     scene.replaceWith(fresh)
     scene=fresh
     gl=true
-    player=await Player.start(scene,true)
+    player=await Player.launch(scene,true,initial)
   }
+  mark('gpu')
   const ready=await payload
   if(!preset&&ready){
-    installed(ready,params)
+    installed(ready,params,initial.length>0)
   }else{
     bookLabel(byId('full'))
     if(!ready)msg('这条路书暂未下载成功，已打开深圳全线。')
@@ -1054,17 +1127,14 @@ async function start() {
   if (preset||(ride.id!=='full'&&!ride.pack)) {
     if(requestedPlace)await getPlaces()
     const initial = await Promise.race([region,new Promise(resolve=>setTimeout(resolve,(requestedPlace||preset==='photo'||preset==='avenue-photo')?3000:70))])
-    if (initial && player.install_region(initial)) {
+    if (!regionLoaded && initial && player.install_region(initial)) {
       regionLoaded=true
       document.body.dataset.region='ready'
     }
   }
   document.body.dataset.backend=gl?'WebGL2':'WebGPU'
   addControls()
-  const openBooks=bindBooks({
-    depart,release,cancel:stopBooking,
-    snapshot:()=>currentBook&&!placing()&&!exploring()?{ride:currentBook,metres:state[0],sun:state[13]}:null
-  })
+  mark('course')
   addEventListener('popstate',()=>location.reload())
   updateRoute()
   if(preset&&!player.scenic_start(preset)&&requestedPlace){player.key('i');msg('附近道路暂未匹配，可点地图按地形生成')}
@@ -1072,7 +1142,7 @@ async function start() {
   function tick(now) {
     // Freeze simulation as well as the camera while browsing. Keep queued
     // terrain work deferred so it cannot replace an opened course mid-tick.
-    if($('books').open){last=now;requestAnimationFrame(tick);return}
+    if(state&&$('books').open){last=now;requestAnimationFrame(tick);return}
     state=player.frame(Math.min(.05,(now-last)/1000))
     last=now
     hud()
@@ -1084,14 +1154,22 @@ async function start() {
   tick(last)
   $('loading').hidden=true
   document.body.dataset.playable='true'
-  if(params.has('routes'))openBooks()
+  mark('drawn')
+  if(pendingShelf){
+    const pending=pendingShelf
+    pendingShelf=null
+    depart(pending.ride).then(pending.resolve,()=>pending.resolve(false))
+  }else $('open-gpx').disabled=false
   requestAnimationFrame(() => requestAnimationFrame(() => {
+    mark('presented')
     document.body.dataset.frame='presented'
+    document.body.dataset.boot=JSON.stringify(timing)
     loadRegion(region??fetchRegion('default'))
     getPlaces()
   }))
 }
 start().catch(e => {
+  if($('books').open)$('books').close()
   console.error(e)
   setText('status','无法启动 3D 画面，请试试兼容模式或使用新版浏览器。')
   $('boot-help').hidden=false

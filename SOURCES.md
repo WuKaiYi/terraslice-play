@@ -36,6 +36,10 @@ The data used in this project was obtained from mocap.cs.cmu.edu. The database w
 - [深圳山海大环线](ride-full.gpx) 为 BRouter 规划的中洲湾至深圳湾骑行路书。沿轨迹截取 [小三洲](ride-sanzhou.gpx)、[大沙河](ride-dasha.gpx)、[西丽湖](ride-xili.gpx)、[淘金山](ride-taojin.gpx)。在衍生短线中插补缺失的终点高度。
 - [深圳湾滨海步道](ride-bay.gpx) 沿 [OSM 关系 18220656](https://www.openstreetmap.org/relation/18220656) 整理。参阅 [深圳湾绿道](https://cgj.sz.gov.cn/xsmh/gysz/szld/content/post_10701026.html)。
 - [吐露港单车径](ride-tolo.gpx) 为香港海滨 2.37 公里的其中一段。参阅 [香港地区景点介绍](https://www.gohk.gov.hk/tc/spots/spot_detail.php?spot=Tolo+Harbour+Cycling+Track)。
+- [新娘潭路山路骑行](ride-bride.gpx) 连接大美督和乌蛟腾路口，按 [新娘潭路](https://www.openstreetmap.org/way/135269237) 等八段路网拼接。双白线、左行车辆、护栏和弯道牌按游戏规则布置。汽车与单车共用山路。参阅 [Fitz 骑行记录](https://fitz.hk/sports/cycling/chris-hkdiary%E5%96%AE%E8%BB%8Avlog-%E9%A6%99%E6%B8%AF%E5%96%AE%E8%BB%8A%E8%81%96%E5%9C%B0%E7%AF%87-%E6%96%B0%E5%A8%98%E6%BD%AD%E8%B7%AF/)。
+- [新娘潭山径徒步](ride-falls.gpx) 依据 [自然教育径 OSM 关系 7858185](https://www.openstreetmap.org/relation/7858185) 的步径重排拼接。瀑布位置参考 [节点 2162562618](https://www.openstreetmap.org/node/2162562618)。桥、岩壁、山径、植被和水流是程序化场景。参阅 [香港郊野乐行](https://www.hiking.gov.hk/trail/info/id/T2lic3MxTlFSUnVjZUQ2dGxOb25iQT09)。
+- [乌蛟腾郊游径](ride-wukau.gpx) 按 [OSM 关系 4119835](https://www.openstreetmap.org/relation/4119835) 整理。
+- [船湾淡水湖主坝](ride-dam.gpx) 取 [OSM 682068776](https://www.openstreetmap.org/way/682068776) 的堤顶路段。[水库工程资料](https://industrialhistoryhk.org/hong-kong-water-supply-plover-cover-part-3-reservoir-construction/) 提供坝顶标高 15.8 米。湖面标高在游戏中设为 11.65 米，不代表实际水位。香港北部四条路书共用区域地形数据。
 - [龙脊](ride-dragon.gpx) 根据 [港岛径第八段 OSM 关系 11814648](https://www.openstreetmap.org/relation/11814648) 整理。参阅 [香港郊野乐行](https://www.hiking.gov.hk/trail/info/id/UWgvZytZSlRrcnBJSU5DWVZUa2pyUT09/map_type/1)。
 - 轨迹几何 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。高程采用 [Mapzen / AWS Terrarium Elevation Tiles](https://registry.opendata.aws/terrain-tiles/) 经双线性重采样和滤波。公开的 [吐露港高程](ride-tolo.bin) 与 [龙脊高程](ride-dragon.bin) 使用 TGP1 文件头及小端 u32 数量，随后是每个瓦片的 z、x、y、PNG 长度四个 u32 和 PNG 字节。
 - [地标数据](spots.z) 来自同一批 OSM 提取，按建筑、商铺、公园等分类。街景、建筑外形、植被、沿路设施和人物为游戏演绎。

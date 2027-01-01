@@ -6,22 +6,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>方寸山河 · TerraSlice | 山海骑行与徒步</title>
 <meta name="theme-color" content="#12363b">
-<meta name="description" content="从中洲湾骑到深圳湾，或沿香港龙脊徒步。在线探索 8 条山海路书，导入 GPX，暂停拍照。">
+<meta name="description" content="骑上香港新娘潭的山路，沿林间石级徒步看瀑布。深港 12 条山海路书，支持 GPX 导入和自由拍照。">
 <meta property="og:title" content="方寸山河 · TerraSlice">
 <meta property="og:description" content="一条 GPX，一趟可以出发的山海之旅。">
-<meta property="og:image" content="https://wukaiyi.github.io/terraslice-play/cover.jpg">
+<meta property="og:image" content="https://pawkygame.edmetaai.com/terraslice/cover.jpg">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Pawky Game">
+<meta property="og:url" content="https://pawkygame.edmetaai.com/terraslice/">
+<link rel="canonical" href="https://pawkygame.edmetaai.com/terraslice/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="modulepreload" href="trips.js">
 <link rel="stylesheet" href="style.css">
 <link rel="modulepreload" href="terraslice.js">
-<link rel="preload" href="terraslice_bg.wasm" as="fetch" type="application/wasm" crossorigin>
+<script>
+  // Fetch a single, compressed WebAssembly stream on static hosts.
+  if ('DecompressionStream' in window) {
+    window.terraModule=fetch('engine-gz.bin',{priority:'high'}).catch(()=>null)
+  }
+</script>
 </head>
 <body>
 <canvas id="scene" aria-label="山海骑行"></canvas>
 <div id="shade"></div>
 <header>
-  <div class="brand"><span class="mark">⛰</span><span>方寸山河<small>TerraSlice</small></span></div>
+  <a class="brand" href="https://pawkygame.edmetaai.com/#terraslice" aria-label="返回 Pawky Game" title="返回 Pawky Game"><svg class="mark" width="32" height="32" aria-hidden="true" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="16" fill="#10353b"/><circle cx="44" cy="19" r="8" fill="#ffd994"/><path d="M5 44L23 13l14 23 7-7 15 15-16-6-8 7-12-19z" fill="#acf4ce"/><path d="M9 52q12-7 23-2t23 0" fill="none" stroke="#d7f3e8" stroke-width="4" stroke-linecap="round"/></svg><span>方寸山河<small>TerraSlice</small></span></a>
   <div id="track"><b id="title"></b><small id="source"></small></div>
   <div class="tools">
     <button id="hot" aria-haspopup="dialog" aria-controls="books"><span>热门</span>路书</button>
@@ -30,10 +38,12 @@
     <button id="settings" title="K">装备</button>
     <button id="album" title="J">图鉴</button>
     <button id="help">操作</button>
+    <button id="expand" hidden title="全屏游玩" aria-label="全屏游玩"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
   </div>
 </header>
 <input id="file" type="file" accept=".gpx,application/gpx+xml" hidden>
 <div id="hud">
+  <small id="activity">骑行</small>
   <div class="numbers"><b id="speed">0</b> km/h</div>
   <div><span id="elev"></span> m &nbsp; <span id="grade"></span>%</div>
   <small id="distance"></small>
@@ -110,7 +120,7 @@
   <button id="stop" title="空格">暂停</button>
   <button id="auto" title="A">自动巡航</button>
   <button id="rate" title="X">1×</button>
-  <button id="mode" title="W">徒步</button>
+  <button id="mode" title="切换为徒步 · W">换徒步</button>
   <button id="jog" title="S" aria-pressed="false" hidden>跑步</button>
   <button id="camera" title="C">跟随</button>
   <button id="light" title="T">清晨</button>
@@ -153,6 +163,7 @@
 <dialog id="books" aria-labelledby="book-title">
  <div class="book-head">
   <h1 id="book-title">热门路书</h1>
+  <button id="large-screen" hidden>全屏</button>
   <button id="share-point">分享当前位置</button>
   <button id="open-gpx">导入 GPX</button>
   <button aria-label="关闭路书" id="book-close" autofocus>×</button>
@@ -161,7 +172,7 @@
  <footer>
   <span id="book-status" role="status"></span>
   <input id="book-url" type="text" aria-label="可复制的试玩链接" readonly hidden>
-  <small>游玩路线经整理，场景按地图与地形生成，不作户外导航。 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap 贡献者</a> · <a href="SOURCES.md" target="_blank" rel="noopener noreferrer">高程与数据来源</a></small>
+  <small><a href="https://pawkygame.edmetaai.com/#terraslice">返回 Pawky Game</a>　游玩路线经整理，场景按地图与地形生成，不作户外导航。 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap 贡献者</a> · <a href="SOURCES.md" target="_blank" rel="noopener noreferrer">高程与数据来源</a></small>
  </footer>
 </dialog>
 <dialog id="panel"><div class="row"><b id="heading"></b><button id="close">关闭</button></div>
@@ -173,7 +184,7 @@
 <p>按 I 打开「点景」。先选车行道、自行车道、步道或智能识别，再点地图。进入街景后可以暂停，在同一个地点切换路型、路宽、绿量和配色。按 Esc 回到原路书。</p>
 <p>深圳及香港北部优先匹配附近的 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap 贡献者 © ODbL</a> 道路。几何、沿街设施和缺失的尺寸按参数生成。没有匹配的地方按地貌推演，不作通行指引。</p>
 <p>人物参考 MakeHuman Community · MPFB，动作来源 CMU Motion Capture Database 和 Ian Mason 等的 <a href="https://www.ianxmason.com/100style/" target="_blank" rel="noopener noreferrer">100STYLE</a>，按步态周期混合及重定向。<a href="SOURCES.md" target="_blank" rel="noopener">数据与许可</a></p>
-<p>左右方向键或横向拖动控制车道。按住 ↑ 冲刺，↓ 刹车。空格暂停，A 切换自动巡航，X 加速，C 换视角，W 切换徒步，S 持续跑步，按住 ↑ 临时加速，Y 登山杖，T 换天色。</p>
+<p>左右方向键或横向拖动控制车道。按住 ↑ 冲刺，↓ 刹车。徒步时分别为加速和减速。空格暂停，A 切换自动巡航，X 加速，C 换视角，W 切换徒步，S 持续跑步，Y 登山杖，T 换天色。</p>
 <p>F 在驿站打卡，Q 停靠或离开，N 前往下一站，R 回起点。K 换装，B 切换沿途人车，V 开关声音。</p>
 <p>H 隐藏界面，J 打开本次游玩的图鉴，点照片下方的里程返回拍摄点。G 让猫店长上车，最后一百米请替它看好帽子。</p>
 <p>热门路书中可下载 GPX、复制路线链接，或分享当前里程与天色。导入的 GPX 在本地读取。外地路线会按所在区域向 AWS 请求公开高程瓦片，离线时用轨迹高程和程序地貌。个人文件不会生成公开链接。</p>

@@ -272,11 +272,11 @@ function getArrayU8FromWasm0(ptr, len) {
     return getUint8ArrayMemory0().subarray(ptr / 1, ptr / 1 + len);
 }
 function __wbg_adapter_32(arg0, arg1, arg2) {
-    wasm.closure416_externref_shim(arg0, arg1, arg2);
+    wasm.closure420_externref_shim(arg0, arg1, arg2);
 }
 
-function __wbg_adapter_1050(arg0, arg1, arg2, arg3) {
-    wasm.closure1478_externref_shim(arg0, arg1, arg2, arg3);
+function __wbg_adapter_1052(arg0, arg1, arg2, arg3) {
+    wasm.closure1482_externref_shim(arg0, arg1, arg2, arg3);
 }
 
 const __wbindgen_enum_GpuAddressMode = ["clamp-to-edge", "repeat", "mirror-repeat"];
@@ -361,6 +361,18 @@ export class Player {
      */
     static start(canvas, webgl) {
         const ret = wasm.player_start(canvas, webgl);
+        return ret;
+    }
+    /**
+     * @param {HTMLCanvasElement} canvas
+     * @param {boolean} webgl
+     * @param {Uint8Array} initial
+     * @returns {Promise<Player>}
+     */
+    static launch(canvas, webgl, initial) {
+        const ptr0 = passArray8ToWasm0(initial, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.player_launch(canvas, webgl, ptr0, len0);
         return ret;
     }
     /**
@@ -466,6 +478,18 @@ export class Player {
         } finally {
             wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
         }
+    }
+    /**
+     * Supply already-downloaded terrain before making the first Atlas.
+     * A failed CRC leaves the small offline starter in place.
+     * @param {Uint8Array} data
+     * @returns {boolean}
+     */
+    static prime_region(data) {
+        const ptr0 = passArray8ToWasm0(data, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.player_prime_region(ptr0, len0);
+        return ret !== 0;
     }
     /**
      * @param {string} scene
@@ -1703,7 +1727,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wbg_adapter_1050(a, state0.b, arg0, arg1);
+                    return __wbg_adapter_1052(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -2623,8 +2647,8 @@ function __wbg_get_imports() {
         const ret = false;
         return ret;
     };
-    imports.wbg.__wbindgen_closure_wrapper2437 = function(arg0, arg1, arg2) {
-        const ret = makeMutClosure(arg0, arg1, 417, __wbg_adapter_32);
+    imports.wbg.__wbindgen_closure_wrapper2463 = function(arg0, arg1, arg2) {
+        const ret = makeMutClosure(arg0, arg1, 421, __wbg_adapter_32);
         return ret;
     };
     imports.wbg.__wbindgen_debug_string = function(arg0, arg1) {

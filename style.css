@@ -454,3 +454,15 @@ body.compact-lens #compose {left:50%;right:auto;bottom:max(12px,env(safe-area-in
 @media(max-width:358px){header .brand small{display:none}.tools button{padding:7px 5px}.book-head{flex-wrap:wrap}.book-head #share-point{order:4;width:100%}}
 @media(max-height:530px){.book-head{padding:7px 0}#books{max-height:97dvh}#books h1{font-size:20px} .book-launch{aspect-ratio:1.90}}
 @media(prefers-reduced-motion:reduce){.book-launch img{transition:none}.book-launch:is(:hover,:focus-visible) img{transform:none}}
+
+header a.brand{color:inherit;text-decoration:none}
+header a.brand:hover{color:var(--gold)}
+header .brand svg{border-radius:9px}
+#hud #activity{font-weight:650;font-size:13px;letter-spacing:.09em;color:#b9f8dc;text-shadow:0 1px 3px #0d242b}
+@media(max-height:505px){#hud #activity{font-size:11px}#hud .numbers b{font-size:23px}#hud{padding-block:6px}}
+#expand{width:38px;padding:9px 8px}
+#expand svg{display:block;width:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#expand[aria-pressed=true] svg{transform:rotate(180deg) scale(.73)}
+@media(max-width:1080px){#expand{display:none}}
+@media(max-width:565px){.book-head{flex-wrap:wrap}.book-head h1{flex:1}.book-head #share-point{font-size:12px}}
+@media(max-width:420px){#books .book-head{gap:5px}#books .book-head button:not(#book-close){padding:7px;font-size:12px}#books .book-head h1{font-size:16px;min-width:66px;white-space:nowrap}}

@@ -1,0 +1,62 @@
+/* The two quick starts use game captures. No JS or stats hooks on the portal. */
+#terraslice{
+  position:relative;isolation:isolate;display:grid;grid-template-columns:1.29fr 1fr 1fr;
+  gap:3px;background:#e7fff63b;border:3px solid #133538;border-radius:25px;
+  color:#fffdf3;box-shadow:0 5px #c5dacc;overflow:hidden;margin:6px 0 27px;scroll-margin:26px;
+}
+#terraslice .ts-copy{padding:clamp(20px,2.5vw,37px);position:relative;z-index:0;background:#16383b;overflow:hidden}
+#terraslice .ts-copy::before{content:"";position:absolute;inset:0;z-index:-1;background:
+ linear-gradient(103deg,#082f32fa,#0b3939d9 61%,#1043439e),url(cover.jpg) 50% 45% / cover}
+#terraslice .ts-overline,#terraslice .ts-actions{display:flex;align-items:center;gap:9px}
+#terraslice .ts-overline{font-weight:850;font-size:clamp(11px,1vw,14px);letter-spacing:.11em;color:#b8f6d9}
+#terraslice .ts-overline img {border-radius:8px;box-shadow:0 0 0 1px #ffffff40}
+#terraslice h3{font:400 clamp(38px,4vw,58px)/1.1 Lilita,Nunito,sans-serif;letter-spacing:.012em;margin:12px 0 7px}
+#terraslice h3 .ts-cn{font:800 clamp(31px,3.1vw,45px)/1.16 "PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.06em}
+#terraslice h3 small{display:inline-block;font:400 clamp(18px,1.9vw,28px)/1.1 Lilita,Nunito,sans-serif;letter-spacing:.01em;padding-left:12px;color:#ffe1a6}
+#terraslice p{font-size:clamp(13px,1vw,16px);font-weight:650;color:#e8f2ef;line-height:1.65}
+#terraslice .ts-actions{gap:14px;margin-top:19px}
+#terraslice .ts-actions a{min-height:43px;border-radius:28px;padding:0 16px;color:#173b36;background:#aff2c9;font-size:15px;gap:6px;white-space:nowrap}
+#terraslice .ts-actions a+a{background:#14313666;border:1px solid #d6ffebad;color:#f4fff0}
+#terraslice .ts-actions a:first-child svg{width:16px;height:16px;fill:currentColor}
+#terraslice .ts-actions a+a svg,#terraslice .ts-photo svg{stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none;stroke-linejoin:round;width:19px;height:19px}
+#terraslice .ts-photo{isolation:isolate;position:relative;overflow:hidden;justify-content:space-between;align-items:flex-end;
+  padding:clamp(14px,1.5vw,25px);background:#214648;min-height:206px;line-height:1.22}
+#terraslice .ts-photo img,#terraslice .ts-photo:after{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:center;transition:transform .5s ease}
+#terraslice .ts-photo:after{content:"";background:linear-gradient(0deg,#001d24ea 0%,#031e286e 28%,transparent 55%)}
+#terraslice .ts-photo strong{display:block;font-size:clamp(19px,1.62vw,26px);margin-top:5px;font-weight:900}
+#terraslice .ts-photo small{display:block;font-size:clamp(11px,.94vw,14px);letter-spacing:.058em;color:#e9faf5;line-height:1.25}
+#terraslice .ts-photo svg{width:33px;height:33px;border:1px solid #fffa;border-radius:50%;padding:7px;background:#132c3268}
+#terraslice a:focus-visible{outline-offset:-4px;outline:3px solid #ffdd93}
+html[lang^="zh"] #terraslice .ts-en, html:not([lang^="zh"]) #terraslice .ts-cn{display:none}
+@media(hover:hover){
+ #terraslice .ts-actions a:hover{color:#123535;background:white}
+ #terraslice .ts-photo:hover svg{background:#aff2c9;color:#133636}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){#terraslice .ts-photo:hover img{transform:scale(1.052)}}
+@media(max-width:1040px){
+ #terraslice{grid-template-columns:1.36fr 1fr 1fr}
+ #terraslice .ts-actions{gap:8px}
+ #terraslice .ts-actions a{padding:0 13px}
+ #terraslice .ts-overline{letter-spacing:.04em}
+ #terraslice .ts-photo svg{width:27px;height:27px;padding:5px}
+}
+@media(max-width:865px){
+ #terraslice{grid-template-columns:1fr 1fr}
+ #terraslice .ts-copy{grid-column:1/-1}
+ #terraslice .ts-actions{margin-top:14px}
+ #terraslice h3{margin:7px 0 4px}
+ #terraslice .ts-photo{aspect-ratio:1.54;min-height:148px;min-width:0;width:100%}
+ #terraslice .ts-copy::before{background-image:linear-gradient(99deg,#082f32f5,#113c3cc2 63%,#0a252b47),url(cover.jpg)}
+}
+@media(max-width:560px){
+ #terraslice .ts-photo{aspect-ratio:1.1;padding:12px}
+ #terraslice .ts-photo strong{font-size:17px}#terraslice .ts-photo small{font-size:10px}
+ #terraslice .ts-photo svg{position:absolute;right:9px;top:10px}
+ #terraslice .ts-copy{padding:17px 16px}
+}
+@media(max-width:375px){
+ #terraslice .ts-overline{font-size:10px}
+ #terraslice .ts-photo{padding:9px}
+ #terraslice .ts-photo strong{font-size:15px}
+ #terraslice .ts-actions a{font-size:14px;padding:0 11px}
+}

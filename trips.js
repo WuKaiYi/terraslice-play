@@ -2,15 +2,19 @@
 // the chosen ride are the only course files requested on a direct visit.
 export const collection = [
   ['full','深圳山海大环线','中洲湾至深圳湾','骑行','深圳',147.28,31,.57],
+  ['bride','新娘潭路','大美督至乌蛟腾','山路骑行','香港',4.495,5,.56],
+  ['falls','新娘潭','自然教育径','山径徒步','香港',.600,4,.574],
+  ['dam','船湾淡水湖','主坝单车线','骑行','香港',1.992,3,.696],
   ['tolo','吐露港','海岸单车径','骑行','香港',2.372,3,.626],
-  ['dragon','龙脊','港岛径第八段','徒步','香港',7.673,6,.71],
+  ['dragon','龙脊','港岛径第八段','山径徒步','香港',7.673,6,.71],
+  ['wukau','乌蛟腾','郊游径','山径徒步','香港',2.405,4,.59],
   ['bay','深圳湾','滨海步道','徒步','深圳',16.183,6,.658],
   ['sanzhou','小三洲','山顶水库','骑行','深圳',14.469,6,.735],
   ['xili','西丽湖','环湖一圈','骑行','深圳',15.277,4,.524],
   ['dasha','大沙河','向海而行','骑行','深圳',8.936,3,.604],
   ['taojin','淘金山','水库绿道','徒步','深圳',5.676,3,.495]
 ].map(([id,title,section,mode,city,km,stops,sun])=>({
-  id,title,section,mode,city,km,stops,sun,pack:city==='香港',
+  id,title,section,mode,city,km,stops,sun,pack:id==='tolo'||id==='dragon',
   cover:'ride-'+id+'.webp',gpx:'ride-'+id+'.gpx'
 }))
 export const byId=id=>collection.find(row=>row.id===id)
@@ -54,8 +58,8 @@ export async function prepareBook(ride,signal,embedded=false) {
   ])
   return {ride,data,tiles}
 }
-export function installBook(player,{ride,data,tiles},query=null) {
-  if(data)player.load(data)
+export function installBook(player,{ride,data,tiles},query=null,loaded=false) {
+  if(data&&!loaded)player.load(data)
   let count=0
   if(tiles.length){
     for(const [z,x,y,bytes] of tiles)player.terrain_tile(z,x,y,bytes)
@@ -100,7 +104,7 @@ export function bindBooks({depart,release,cancel,snapshot}) {
       item.dataset.ride=ride.id
       const launch=make('a','','book-launch')
       launch.href=linkFor(ride)
-      launch.setAttribute('aria-label','出发 · '+ride.title+' · '+ride.section)
+      launch.setAttribute('aria-label','出发 · '+ride.title+' · '+ride.mode+' · '+ride.section)
       const pic=make('img')
       pic.src=ride.cover;pic.alt='';pic.decoding='async';pic.width=512;pic.height=288
       const caption=make('span','','book-title')
